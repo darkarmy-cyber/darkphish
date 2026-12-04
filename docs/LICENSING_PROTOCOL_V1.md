@@ -110,8 +110,10 @@ must be documented separately and must not be silently added to this protocol.
 Activation and refresh responses are JSON objects. `lease` (the signed
 envelope) is always present and `refresh_token` is returned on activation.
 For Professional and Enterprise licenses the service may also return
-`latest_paid_version` (a semantic version) and, on activation, `download_url`
-(a one-time paid-artifact URL). These are licensing metadata, not telemetry.
+`latest_paid_version` (a semantic version) and `download_url` (the URL of a
+signed paid release bundle) with `artifact_sig_url` and `paid_sig_url`
+(the URLs of that bundle's two detached signatures; an offer carries all
+three or none). These are licensing metadata, not telemetry.
 
 Clients reject responses that contain a field they do not know. Every edition
 must therefore declare these fields, even when it has no use for their values:
@@ -119,6 +121,24 @@ an installation that holds a Professional or Enterprise lease, for example one
 activated by another edition, otherwise fails to activate or refresh with
 `license service request failed: invalid response`. A service that adds a new
 response field must first ship clients that declare it.
+
+### Paid release delivery
+
+The service returns the three links only to a client that sends the request
+header `X-DarkPhish-Architecture` with its process architecture (`amd64` or
+`arm64`), and only while the advertised version is newer than the client's
+`product_version` and the service holds a complete set for that version and
+architecture. It returns them on activation and on every refresh. All three
+links share one token that is bound to the installation, is valid for fifteen
+minutes and may be used again inside that window, so a failed download of one
+file is retried without another exchange. Each link names its file with the
+`file` query parameter (`archive`, `artifact_sig`, `paid_sig`).
+
+The architecture travels in a header, not in the body, because the service
+refuses unknown body fields: a client that sent a body field before the service
+was updated would be refused. A client may therefore send the header before the
+service knows it, and a client that sends none keeps the response of the
+earlier protocol, which older clients can decode.
 
 ## Signed lease envelope
 

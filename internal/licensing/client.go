@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -22,6 +23,9 @@ type Client struct {
 	httpClient     *http.Client
 	productVersion string
 	allowHTTP      bool
+	// architecture is the process architecture the client names in every
+	// exchange; the service hands out the release bundle built for it.
+	architecture string
 }
 
 type ActivationResponse struct {
@@ -32,6 +36,8 @@ type ActivationResponse struct {
 	// able to decode them: unknown response fields are rejected below, and an
 	// installation that holds such a lease would otherwise never refresh it.
 	DownloadURL       string `json:"download_url,omitempty"`
+	ArtifactSigURL    string `json:"artifact_sig_url,omitempty"`
+	PaidSigURL        string `json:"paid_sig_url,omitempty"`
 	LatestPaidVersion string `json:"latest_paid_version,omitempty"`
 }
 
@@ -73,7 +79,7 @@ func newClient(rawBaseURL, productVersion string, httpClient *http.Client, allow
 	if strings.TrimSpace(productVersion) == "" {
 		return nil, errors.New("product version is required")
 	}
-	return &Client{baseURL: parsed, httpClient: &privateClient, productVersion: productVersion, allowHTTP: allowHTTP}, nil
+	return &Client{baseURL: parsed, httpClient: &privateClient, productVersion: productVersion, allowHTTP: allowHTTP, architecture: runtime.GOARCH}, nil
 }
 
 func (c *Client) Activate(ctx context.Context, licenseKey, installationID string) (ActivationResponse, error) {
@@ -115,6 +121,12 @@ func (c *Client) post(ctx context.Context, endpoint string, payload any) (Activa
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "Darkphish/"+c.productVersion)
+	// The architecture is named in a header, not in the body: the service
+	// refuses body fields it does not know, so the header may be sent before
+	// the service was taught to answer it (see LICENSING_PROTOCOL_V1.md).
+	if c.architecture != "" {
+		req.Header.Set("X-DarkPhish-Architecture", c.architecture)
+	}
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -60,6 +62,51 @@ func TestActivateAndRefresh(t *testing.T) {
 	}
 }
 
+// The client names its process architecture in a header of every exchange,
+// never in the body: a service that does not know the field must still accept
+// the request, and only a client that names it can be offered a release bundle.
+func TestClientNamesItsArchitectureInAHeader(t *testing.T) {
+	var bodies []map[string]any
+	var architectures []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		bodies = append(bodies, body)
+		architectures = append(architectures, r.Header.Get("X-DarkPhish-Architecture"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"lease":{"key_id":"test","algorithm":"Ed25519","payload":"e30","signature":"sig"},"refresh_token":"refresh-one"}`))
+	}))
+	defer server.Close()
+
+	client, err := newClient(server.URL+"/wp-json/darkphish-license/v1", "0.30.0", server.Client(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	activation, err := client.Activate(context.Background(), "DP-COM-SECRET", "installation-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Refresh(context.Background(), activation.RefreshToken, "installation-1"); err != nil {
+		t.Fatal(err)
+	}
+	if len(architectures) != 2 || architectures[0] != runtime.GOARCH || architectures[1] != runtime.GOARCH {
+		t.Fatalf("architecture headers: %q", architectures)
+	}
+	fields := func(body map[string]any) string {
+		names := make([]string, 0, len(body))
+		for name := range body {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		return strings.Join(names, ",")
+	}
+	if fields(bodies[0]) != "installation_id,license_key,product_version" || fields(bodies[1]) != "installation_id,product_version,refresh_token" {
+		t.Fatalf("the body carries more than the protocol fields: %q", bodies)
+	}
+}
+
 func TestClientDoesNotReturnServiceErrorBody(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "license DP-COM-SECRET belongs to john@example.test", http.StatusUnauthorized)
@@ -110,13 +157,14 @@ func TestClientRejectsUnknownResponseFields(t *testing.T) {
 
 // An installation can hold a Professional or Enterprise lease (for example one
 // activated by another edition). The service advertises the latest paid
-// version to such licenses, and the client must still activate and refresh.
+// version and the signed artifact to such licenses, and the client must still
+// activate and refresh.
 func TestClientDecodesPaidEditionResponseFields(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/wp-json/darkphish-license/v1/activate":
-			_, _ = w.Write([]byte(`{"lease":{"key_id":"test","algorithm":"Ed25519","payload":"e30","signature":"sig"},"refresh_token":"refresh-one","download_url":"https://license.example.test/download?token=one-time","latest_paid_version":"1.0.0"}`))
+			_, _ = w.Write([]byte(`{"lease":{"key_id":"test","algorithm":"Ed25519","payload":"e30","signature":"sig"},"refresh_token":"refresh-one","download_url":"https://license.example.test/download?token=one-time","artifact_sig_url":"https://license.example.test/download?token=one-time&file=artifact.sig","paid_sig_url":"https://license.example.test/download?token=one-time&file=paid.sig","latest_paid_version":"1.0.0"}`))
 		case "/wp-json/darkphish-license/v1/refresh":
 			_, _ = w.Write([]byte(`{"lease":{"key_id":"test","algorithm":"Ed25519","payload":"e30","signature":"sig"},"latest_paid_version":"1.0.0"}`))
 		default:
@@ -132,14 +180,17 @@ func TestClientDecodesPaidEditionResponseFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("activation with paid-edition response fields: %v", err)
 	}
-	if activation.RefreshToken != "refresh-one" || activation.LatestPaidVersion != "1.0.0" || activation.DownloadURL != "https://license.example.test/download?token=one-time" {
+	if activation.RefreshToken != "refresh-one" || activation.LatestPaidVersion != "1.0.0" || activation.DownloadURL != "https://license.example.test/download?token=one-time" ||
+		activation.ArtifactSigURL != "https://license.example.test/download?token=one-time&file=artifact.sig" ||
+		activation.PaidSigURL != "https://license.example.test/download?token=one-time&file=paid.sig" {
 		t.Fatalf("unexpected activation exchange: %+v", activation)
 	}
 	refreshed, err := client.Refresh(context.Background(), activation.RefreshToken, "installation-1")
 	if err != nil {
 		t.Fatalf("refresh with paid-edition response fields: %v", err)
 	}
-	if len(refreshed.Lease) == 0 || refreshed.RefreshToken != "" || refreshed.LatestPaidVersion != "1.0.0" || refreshed.DownloadURL != "" {
+	if len(refreshed.Lease) == 0 || refreshed.RefreshToken != "" || refreshed.LatestPaidVersion != "1.0.0" || refreshed.DownloadURL != "" ||
+		refreshed.ArtifactSigURL != "" || refreshed.PaidSigURL != "" {
 		t.Fatalf("unexpected refresh exchange: %+v", refreshed)
 	}
 }

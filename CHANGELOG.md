@@ -8,6 +8,10 @@
 - Update the database migration tool goose to v3.30.2, which no longer depends on `github.com/sethvargo/go-retry`.
 - Update webpack, the build tool of the console scripts, to 5.113.0.
 
+### Security
+
+- Update the Go toolchain from 1.27.4 to 1.27.5 and `golang.org/x/net` from 0.63.0 to 0.64.0 (which brings `golang.org/x/crypto` 0.60.0) to remediate six advisories of the Go standard library — GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052 (excessive CPU or memory use while parsing headers, forms and JSON, and an HTTPS proxy connection-pooling issue in the HTTP client); two of them affect `golang.org/x/net` as well.
+
 ## 0.30.0 - 2026-12-04
 
 ### Changed

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.0 - 2026-12-10
+
+### Changed
+
+- Update the MySQL driver to v1.11.0. The driver supports MySQL 8.0 and MariaDB 10.11 as its oldest server versions.
+- Update the database migration tool goose to v3.30.2, which no longer depends on `github.com/sethvargo/go-retry`.
+- Update webpack, the build tool of the console scripts, to 5.113.0.
+
 ## 0.30.0 - 2026-12-04
 
 ### Changed

@@ -5,10 +5,11 @@ import { successfulTrustedSBOMStep } from "./release-sbom-step.mjs"
 
 const oldPin = "f8bdd1d8ac5e901a77a92f111440fdb1b593736b"
 const newPin = "3ad7283483fc7af8ff2b4ea19663c2d5ca935e26"
-const currentPin = "66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c"
+const previousPin = "66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c"
+const currentPin = "dfcb83b97731532d72be422cbc51ee64adb6fd56"
 const step = (pin, extra = {}) => ({ name: `Run anchore/sbom-action@${pin}`, status: "completed", conclusion: "success", ...extra })
 
-for (const pin of [oldPin, newPin, currentPin]) {
+for (const pin of [oldPin, newPin, previousPin, currentPin]) {
   test(`historical native recovery accepts exact successful generation ${pin}`, () => {
     assert.equal(successfulTrustedSBOMStep({ conclusion: "failure", steps: [{ name: "Set up job" }, step(pin), { name: "Generate checksums" }] }), true)
   })

@@ -317,13 +317,21 @@ Configure both the approved HTTPS API URL and the public keyring in `config.json
 ```json
 {
   "license": {
-    "service_url": "https://fsociety.sk/wp-json/darkphish-license/v1",
+    "service_url": "https://www.fsociety.sk/wp-json/darkphish-license/v1",
     "keyring_file": "license-public-keys.json",
     "state_path": "/var/lib/darkphish/license-state.json",
     "refresh_interval_seconds": 3600
   }
 }
 ```
+
+`service_url` has to use the host of the licence server's canonical site
+address (`www.fsociety.sk`). A Professional or Enterprise edition installed
+over this one keeps `config.json`: those editions receive their updates through
+links the licence service builds on that address, and their client refuses a
+download link on another host. An address in another form of the same site
+(`fsociety.sk`) reaches the service for activation and refresh, but it would
+leave such an installation without a paid update.
 
 The maintainer supplied the fsociety.sk public verification keyring on
 2026-09-16 after generating the key in the WordPress plugin. The checked-in

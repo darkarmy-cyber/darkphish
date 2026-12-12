@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.32.0 - 2026-12-12
+
+### Changed
+
+- Update the Go module `golang.org/x/sys` from 0.50.0 to 0.51.0 (Dependabot). The module is linked into the binary; no change of behaviour is expected.
+- Update the development dependency `webpack-cli` from 7.2.3 to 7.3.3 (Dependabot), the command line that builds the console's bundles. No source file of the console is changed.
+
+### Fixed
+
+- Ship `https://www.fsociety.sk/wp-json/darkphish-license/v1`, the canonical address of the licence server, as the default `license.service_url` in `config.json`, `docker/config.json` and the configuration `install.sh` writes, and say in the documents why the host has to be the canonical one. A Professional or Enterprise edition installed over this one keeps `config.json`: it receives its updates through links the licence service builds on that address, and its client refuses a link on another host.
+
 ## 0.31.0 - 2026-12-10
 
 ### Changed

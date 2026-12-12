@@ -545,7 +545,7 @@ create_production_config() {
     "max_lifetime_days": 90
   },
   "license": {
-    "service_url": "https://fsociety.sk/wp-json/darkphish-license/v1",
+    "service_url": "https://www.fsociety.sk/wp-json/darkphish-license/v1",
     "keyring_file": "license-public-keys.json",
     "state_path": "${BOOTSTRAP_DIR}/license-state.json",
     "refresh_interval_seconds": 3600

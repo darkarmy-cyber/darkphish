@@ -108,7 +108,10 @@ zostáva podporovaná; vtedy použi jeho stránku a hostname Turnstile.
 Origin bez hlavičky je povolený pre natívneho klienta; CORS nenahrádza
 Turnstile, overenie e-mailu ani platné aktivačné/obnovovacie poverenia.
 
-Produkčná základná URL API je `https://fsociety.sk/wp-json/darkphish-license/v1`.
+Produkčná základná URL API je `https://www.fsociety.sk/wp-json/darkphish-license/v1`.
+Adresa má používať hostiteľa kanonickej adresy stránky (`www.fsociety.sk`):
+Professional a Enterprise edície dostávajú aktualizácie cez odkazy, ktoré služba
+tvorí na tejto adrese, a ich klient odkaz na inom hostiteľovi odmietne.
 Samotná konfigurácia nie je potvrdením živého testu pošty a aktivácie.
 
 ## Prepojenie klienta Darkphish
@@ -121,7 +124,7 @@ zakódovanými štandardným Base64. Do klienta nikdy nekopíruj podpisový súb
 ```json
 {
   "license": {
-    "service_url": "https://fsociety.sk/wp-json/darkphish-license/v1",
+    "service_url": "https://www.fsociety.sk/wp-json/darkphish-license/v1",
     "keyring_file": "/etc/darkphish/license-public-keys.json",
     "state_path": "/var/lib/darkphish/license-state.json",
     "refresh_interval_seconds": 3600

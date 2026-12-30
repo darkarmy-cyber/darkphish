@@ -2,14 +2,19 @@
 
 ## Prerequisites
 
-- Go 1.27.2
+- Go 1.27.0 minimum from `go.mod`, with `toolchain go1.27.5` and CI on Go 1.27.5
 - A C compiler supported by Go (SQLite uses CGO)
-- Node.js 24.x
+- Node.js 24.0.0 minimum, with Node 24.19.0 in CI and the optional container
 - pnpm 11.19.0 through Corepack
+
+`install.sh` pins Go 1.27.2 and the optional container base uses Go 1.27.2. These pins
+do not change the module minimum of Go 1.27.0 or the repository toolchain go1.27.5.
 
 ## Build and test
 
 ```sh
+export GOTOOLCHAIN=go1.27.5
+go version # confirm go1.27.5 before continuing
 corepack enable
 pnpm install --frozen-lockfile
 pnpm run build
@@ -18,6 +23,13 @@ go test -race ./...
 go vet ./...
 go build -trimpath ./...
 ```
+
+Tests on selected files or a single package are only partial checks and do not replace
+the full suite above. `export GOTOOLCHAIN=go1.27.5` applies to every later Go command in
+this shell, not just `go version`. Go must find that toolchain locally or download it
+automatically. Automatic download requires network access and fails in offline or
+restricted environments, so install Go 1.27.5 first there. Confirm the version before
+continuing.
 
 CI additionally runs staticcheck, govulncheck, CodeQL, pnpm audit, Trivy secret
 scanning, SQLite/MySQL/PostgreSQL migration tests, MySQL/PostgreSQL core security-

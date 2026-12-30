@@ -6,6 +6,9 @@
 
 - Add test-only coverage for local secret recovery across provider reinitialization and signed audit restoration checks, using synthetic data and making no runtime changes.
 - Update webpack, the build tool of the console scripts, from 5.113.0 to 5.114.2.
+- Update `golang.org/x/crypto` from v0.60.0 to v0.62.0, `golang.org/x/net` from v0.64.0 to v0.65.0, and the indirect module `golang.org/x/text` from v0.44.0 to v0.45.0.
+- Update the SQLite driver `github.com/mattn/go-sqlite3` from v1.14.53 to v1.14.55.
+
 
 ## 0.33.0 - 2026-12-18
 

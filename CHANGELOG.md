@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.0 - 2026-12-30
+
+### Changed
+
+- Add test-only coverage for local secret recovery across provider reinitialization and signed audit restoration checks, using synthetic data and making no runtime changes.
+- Update webpack, the build tool of the console scripts, from 5.113.0 to 5.114.2.
+
 ## 0.33.0 - 2026-12-18
 
 ### Security
